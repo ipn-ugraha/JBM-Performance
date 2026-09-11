@@ -2756,6 +2756,17 @@ function renderKalender() {
     }
   }
 
+  // R9: Gangguan akhir pekan (Sabtu + Minggu)
+  var r9sab = 0, r9min = 0;
+  d.forEach(function(r){
+    if (!r.tgl) return;
+    var dt = new Date(r.tgl);
+    var dow = dt.getDay(); // 0=Minggu, 6=Sabtu
+    if (dow === 6) r9sab++;
+    else if (dow === 0) r9min++;
+  });
+  var r9total = r9sab + r9min;
+
   // ────────── Render cards ──────────
   function rc(col, title, val, sub, extra) {
     return '<div class="card" style="border-top:2px solid '+col+'">'+
@@ -2777,6 +2788,8 @@ function renderKalender() {
   recHtml += rc('#fb7185', 'NSF TERBANYAK 1 BULAN', r7, 'gangguan NSF', r7lbl);
   recHtml += rc('#fbbf24', 'HARI BERUNTUN ADA GANGGUAN', r8, 'hari berturut-turut',
     r8 ? fmtDate(r8start)+' s/d '+fmtDate(r8end) : '-');
+  recHtml += rc('#a78bfa', 'GANGGUAN AKHIR PEKAN', r9total, 'gangguan total',
+    'Sabtu: '+r9sab+' · Minggu: '+r9min);
 
   document.getElementById('kal-record-cards').innerHTML = recHtml;
 
