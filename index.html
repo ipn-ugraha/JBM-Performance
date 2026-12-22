@@ -96,9 +96,8 @@ thead th{background:rgba(10,30,48,0.95);padding:8px 10px;text-align:left;font-we
 tbody tr{border-top:1px solid var(--border)}
 tbody tr:hover{background:rgba(34,211,238,.04)}
 tbody td{padding:7px 10px;vertical-align:middle}
-.card-yb{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08)}
-.yb-pill{font-size:10px;color:var(--text2);background:rgba(255,255,255,0.04);padding:2px 7px;border-radius:10px;letter-spacing:.02em}
-.yb-pill b{color:var(--text);font-weight:600;margin-left:2px}
+.card-yb{font-size:10px;color:var(--text2);margin-top:4px;letter-spacing:.02em}
+.card-yb b{color:var(--text);font-weight:600}
 .ell{max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
 .ell:hover{position:relative;overflow:visible;z-index:100}
 .ell:hover::after{content:attr(data-full);position:absolute;left:0;top:100%;background:rgba(8,20,35,0.98);color:var(--text);padding:8px 12px;border-radius:var(--r);border:1px solid rgba(34,211,238,0.3);font-size:11px;line-height:1.5;white-space:normal;min-width:300px;max-width:500px;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:200}
@@ -1041,9 +1040,9 @@ function renderKuantitas() {
     var ybFt  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Final Trip';}).length;});
     var ybSf  = byYr(function(x){return x.length - x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;});
     function fmtYb(arr){
-      return '<div class="card-yb">'+arr.map(function(o){
-        return '<span class="yb-pill">'+o.yr+': <b>'+o.val+'</b></span>';
-      }).join('')+'</div>';
+      return '<div class="card-yb">('+arr.map(function(o){
+        return o.yr+': <b>'+o.val+'</b>';
+      }).join(' · ')+')</div>';
     }
     window._fmtYb = fmtYb;
     window._ybTot = fmtYb(ybTot);
