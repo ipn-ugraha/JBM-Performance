@@ -792,7 +792,12 @@ function applyFilter() {
   var sf = gv('f-sf');
   var anyKf = Object.values(kfActive).some(Boolean);
   filtered = RAW.filter(function(r) {
-    if (fupt.size > 0 && !fupt.has(r.upt)) return false;
+    if (fupt.size === 0) {
+      // Semua UPT: exclude UIT JBT (hanya tampil jika dipilih manual)
+      if (/^UIT\s*JB[TM]?$/i.test(r.upt||'')) return false;
+    } else if (!fupt.has(r.upt)) {
+      return false;
+    }
     if (fjenis.size > 0 && !fjenis.has(r.jenis)) return false;
     if (fsebab.size > 0 && !fsebab.has(r.sebab)) return false;
     if (ud    && r.ud !== ud) return false;
