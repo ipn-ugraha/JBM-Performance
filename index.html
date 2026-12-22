@@ -96,6 +96,9 @@ thead th{background:rgba(10,30,48,0.95);padding:8px 10px;text-align:left;font-we
 tbody tr{border-top:1px solid var(--border)}
 tbody tr:hover{background:rgba(34,211,238,.04)}
 tbody td{padding:7px 10px;vertical-align:middle}
+.card-yb{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08)}
+.yb-pill{font-size:10px;color:var(--text2);background:rgba(255,255,255,0.04);padding:2px 7px;border-radius:10px;letter-spacing:.02em}
+.yb-pill b{color:var(--text);font-weight:600;margin-left:2px}
 .ell{max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
 .ell:hover{position:relative;overflow:visible;z-index:100}
 .ell:hover::after{content:attr(data-full);position:absolute;left:0;top:100%;background:rgba(8,20,35,0.98);color:var(--text);padding:8px 12px;border-radius:var(--r);border:1px solid rgba(34,211,238,0.3);font-size:11px;line-height:1.5;white-space:normal;min-width:300px;max-width:500px;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:200}
@@ -1020,13 +1023,43 @@ function renderKuantitas() {
   var rc  = d.filter(function(r){return r.kondisi==='Reclose';}).length;
   var ft  = d.filter(function(r){return r.kondisi==='Final Trip';}).length;
   var sf  = d.length - nsf;
+
+  // Breakdown per tahun saat mode YoY
+  var ybr = '';
+  if (isYoY) {
+    var ySrt = [...ymYears].sort();
+    function byYr(fn){
+      return ySrt.map(function(yr){
+        var dy = d.filter(function(r){return String(r.tgl||'').slice(0,4)===yr;});
+        return {yr: yr, val: fn(dy)};
+      });
+    }
+    var ybTot = byYr(function(x){return x.length;});
+    var ybMw  = byYr(function(x){return Math.round(x.reduce(function(a,r){return a+(parseFloat(r.mw)||0);},0));});
+    var ybNsf = byYr(function(x){return x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;});
+    var ybRc  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Reclose';}).length;});
+    var ybFt  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Final Trip';}).length;});
+    var ybSf  = byYr(function(x){return x.length - x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;});
+    function fmtYb(arr){
+      return '<div class="card-yb">'+arr.map(function(o){
+        return '<span class="yb-pill">'+o.yr+': <b>'+o.val+'</b></span>';
+      }).join('')+'</div>';
+    }
+    window._fmtYb = fmtYb;
+    window._ybTot = fmtYb(ybTot);
+    window._ybMw  = fmtYb(ybMw);
+    window._ybNsf = fmtYb(ybNsf);
+    window._ybRc  = fmtYb(ybRc);
+    window._ybFt  = fmtYb(ybFt);
+    window._ybSf  = fmtYb(ybSf);
+  }
   document.getElementById('stat-cards').innerHTML =
-    '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div></div>'+
-    '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div></div>'+
-    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div></div>'+
-    '<div class="card c-green"><div class="card-lbl">RECLOSE</div><div class="card-val">'+rc+'</div><div class="card-sub">Sukses otomatis</div></div>'+
-    '<div class="card c-purple"><div class="card-lbl">FINAL TRIP</div><div class="card-val">'+ft+'</div><div class="card-sub">Perlu investigasi</div></div>'+
-    '<div class="card c-teal"><div class="card-lbl">SF (BENAR)</div><div class="card-val">'+sf+'</div><div class="card-sub">'+(d.length?((sf/d.length)*100).toFixed(1):0)+'%</div></div>';
+    '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+(isYoY?window._ybTot:'')+'</div>'+
+    '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+(isYoY?window._ybMw:'')+'</div>'+
+    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+(isYoY?window._ybNsf:'')+'</div>'+
+    '<div class="card c-green"><div class="card-lbl">RECLOSE</div><div class="card-val">'+rc+'</div><div class="card-sub">Sukses otomatis</div>'+(isYoY?window._ybRc:'')+'</div>'+
+    '<div class="card c-purple"><div class="card-lbl">FINAL TRIP</div><div class="card-val">'+ft+'</div><div class="card-sub">Perlu investigasi</div>'+(isYoY?window._ybFt:'')+'</div>'+
+    '<div class="card c-teal"><div class="card-lbl">SF (BENAR)</div><div class="card-val">'+sf+'</div><div class="card-sub">'+(d.length?((sf/d.length)*100).toFixed(1):0)+'%</div>'+(isYoY?window._ybSf:'')+'</div>';
   // YoY mode when multiple years selected
   var activeYears = ymYears.size>0 ? [...ymYears].sort() : null;
   var isYoY = activeYears && activeYears.length > 1;
