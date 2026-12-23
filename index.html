@@ -923,6 +923,60 @@ var barTotals = {
     ctx.restore();
   }
 };
+
+// Plugin: show value + percentage labels on line point and doughnut slice
+var dataPoints = {
+  id: 'dataPoints',
+  afterDatasetsDraw: function(chart) {
+    var type = chart.config.type;
+    var ctx = chart.ctx;
+
+    if (type === 'line') {
+      // Line chart: value (percent%) above each point per dataset
+      chart.data.datasets.forEach(function(ds, di) {
+        var meta = chart.getDatasetMeta(di);
+        if (meta.hidden) return;
+        var total = ds.data.reduce(function(a,b){return a+(typeof b==='number'?b:0);}, 0);
+        if (total === 0) return;
+        ctx.save();
+        ctx.fillStyle = ds.borderColor || '#22d3ee';
+        ctx.font = '600 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        meta.data.forEach(function(point, i) {
+          var val = ds.data[i];
+          if (typeof val !== 'number' || val === 0) return;
+          var pct = ((val/total)*100).toFixed(0);
+          ctx.fillText(val+' ('+pct+'%)', point.x, point.y - 6);
+        });
+        ctx.restore();
+      });
+    } else if (type === 'doughnut' || type === 'pie') {
+      // Doughnut/pie: value (percent%) on each slice
+      var ds = chart.data.datasets[0];
+      if (!ds) return;
+      var total = ds.data.reduce(function(a,b){return a+(typeof b==='number'?b:0);}, 0);
+      if (total === 0) return;
+      var meta = chart.getDatasetMeta(0);
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)';
+      ctx.shadowBlur = 3;
+      meta.data.forEach(function(arc, i) {
+        var val = ds.data[i];
+        if (typeof val !== 'number' || val === 0) return;
+        var pct = ((val/total)*100).toFixed(0);
+        if (pct < 4) return; // skip too-small slices
+        var pos = arc.tooltipPosition();
+        ctx.fillText(val+' ('+pct+'%)', pos.x, pos.y);
+      });
+      ctx.restore();
+    }
+  }
+};
 function mkChart(id, type, labels, datasets, opts) {
   opts = opts || {};
   var el = document.getElementById(id); if (!el) return;
@@ -942,7 +996,7 @@ function mkChart(id, type, labels, datasets, opts) {
       },
       indexAxis: opts.horizontal ? 'y' : 'x'
     },
-    plugins: !isFlat ? [shadow3d, barTotals] : []
+    plugins: !isFlat ? [shadow3d, barTotals, dataPoints] : [dataPoints]
   });
 }
 
