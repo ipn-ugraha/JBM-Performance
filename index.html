@@ -888,39 +888,33 @@ var barTotals = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
 
-    // Group datasets by stack (or single group if no stack)
-    var stackGroups = {};
-    datasets.forEach(function(ds, i) {
-      var stack = ds.stack || '_default';
-      if (!stackGroups[stack]) stackGroups[stack] = [];
-      stackGroups[stack].push(i);
-    });
-
     var nLabels = chart.data.labels.length;
-    Object.keys(stackGroups).forEach(function(stackKey) {
-      var dsIdxs = stackGroups[stackKey];
-      // For each label (bar group), sum values across datasets in this stack
-      for (var li = 0; li < nLabels; li++) {
-        var total = 0;
-        var topY = null;
-        var barX = null;
-        dsIdxs.forEach(function(dsi) {
-          var meta = chart.getDatasetMeta(dsi);
-          if (meta.hidden) return;
-          var val = datasets[dsi].data[li];
-          if (typeof val !== 'number') return;
-          total += val;
-          var bar = meta.data[li];
-          if (bar && (topY === null || bar.y < topY)) {
-            topY = bar.y;
-            barX = bar.x;
-          }
-        });
-        if (total > 0 && topY !== null) {
-          ctx.fillText(total, barX, topY - 3);
+
+    // Untuk setiap label index, kelompokkan bar yang berbagi posisi X (= stacked satu bar)
+    // Bar dengan posisi X berbeda = grouped bar (berdampingan) → tampilkan individual
+    for (var li = 0; li < nLabels; li++) {
+      var posMap = {}; // key: Math.round(bar.x), value: {total, topY, barX}
+      datasets.forEach(function(ds, dsi) {
+        var meta = chart.getDatasetMeta(dsi);
+        if (meta.hidden) return;
+        var val = ds.data[li];
+        if (typeof val !== 'number' || val === 0) return;
+        var bar = meta.data[li];
+        if (!bar) return;
+        var key = Math.round(bar.x);
+        if (!posMap[key]) posMap[key] = {total: 0, topY: null, barX: bar.x};
+        posMap[key].total += val;
+        if (posMap[key].topY === null || bar.y < posMap[key].topY) {
+          posMap[key].topY = bar.y;
         }
-      }
-    });
+      });
+      Object.keys(posMap).forEach(function(k){
+        var g = posMap[k];
+        if (g.total > 0 && g.topY !== null) {
+          ctx.fillText(g.total, g.barX, g.topY - 3);
+        }
+      });
+    }
     ctx.restore();
   }
 };
