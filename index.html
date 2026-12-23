@@ -1463,12 +1463,37 @@ function renderKinerja() {
   d.forEach(function(r){var s=(r.sf||'').toUpperCase();if(sfcnt[s]!==undefined)sfcnt[s]++;});
 
   // Kin cards (always same)
+  // YoY helper
+  function kinYbFor(valFn) {
+    if (!isYoY) return '';
+    var vals = activeYears.map(function(yr){
+      var dy = d.filter(function(r){return String(r.tgl||'').slice(0,4)===yr;});
+      return {yr: yr, v: valFn(dy)};
+    });
+    var pctHtml = '';
+    if (vals.length >= 2) {
+      var first = vals[0].v, last = vals[vals.length-1].v;
+      if (first > 0) {
+        var pct = ((last - first) / first) * 100;
+        var sign = pct >= 0 ? '▲' : '▼';
+        var abs = Math.abs(pct).toFixed(0);
+        // Kinerja/jenis: naik = buruk (merah), turun = baik (hijau)
+        var color = pct <= 0 ? '#4ade80' : '#f87171';
+        pctHtml = ' <span style="color:'+color+';font-weight:700">'+sign+abs+'%</span>';
+      } else if (last > 0) {
+        pctHtml = ' <span style="color:#f87171;font-weight:700">▲ baru</span>';
+      }
+    }
+    return '<div class="card-yb">('+vals.map(function(o){return o.yr+': <b>'+o.v+'</b>';}).join(' · ')+pctHtml+')</div>';
+  }
+
   var kinHtml = '';
   ks.forEach(function(k,i){
+    var yb = kinYbFor(function(dy){return dy.filter(function(r){return r[k];}).length;});
     kinHtml += '<div class="kin-card" style="border-top:2px solid '+kCols[i]+'">'+
       '<div class="kin-val" style="color:'+kCols[i]+'">'+kcnts[i]+'</div>'+
       '<div class="kin-lbl" style="color:'+kCols[i]+'">'+k.toUpperCase()+'</div>'+
-      '<div class="kin-sub">'+(d.length?((kcnts[i]/d.length)*100).toFixed(1):0)+'%</div></div>';
+      '<div class="kin-sub">'+(d.length?((kcnts[i]/d.length)*100).toFixed(1):0)+'%</div>'+yb+'</div>';
   });
   document.getElementById('kin-cards').innerHTML = kinHtml;
 
@@ -1484,10 +1509,11 @@ function renderKinerja() {
   Object.keys(jenisCounts).sort(function(a,b){return jenisCounts[b]-jenisCounts[a];}).forEach(function(j){
     var col = JCOLS_CARD[j] || '#9ba3bf';
     var pct = d.length ? ((jenisCounts[j]/d.length)*100).toFixed(1) : 0;
+    var yb = kinYbFor(function(dy){return dy.filter(function(r){return r.jenis===j;}).length;});
     jenisHtml += '<div class="kin-card" style="border-top:2px solid '+col+'">'+
       '<div class="kin-val" style="color:'+col+'">'+jenisCounts[j]+'</div>'+
       '<div class="kin-lbl" style="color:'+col+'">'+j+'</div>'+
-      '<div class="kin-sub">'+pct+'%</div></div>';
+      '<div class="kin-sub">'+pct+'%</div>'+yb+'</div>';
   });
   document.getElementById('jenis-cards').innerHTML = jenisHtml;
 
