@@ -794,7 +794,8 @@ function applyFilter() {
   filtered = RAW.filter(function(r) {
     if (fupt.size === 0) {
       // Semua UPT: exclude UIT JBT (hanya tampil jika dipilih manual)
-      if (/^UIT\s*JB[TM]?$/i.test(r.upt||'')) return false;
+      var STD_UPT = ['UPT MADIUN','UPT MALANG','UPT PROBOLINGGO','UPT GRESIK','UPT BALI','UPT SURABAYA'];
+        if (STD_UPT.indexOf(r.upt) < 0) return false;
     } else if (!fupt.has(r.upt)) {
       return false;
     }
