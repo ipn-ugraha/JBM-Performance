@@ -1034,6 +1034,12 @@ function renderKuantitas() {
   var LAIN_JENIS = ['Diameter','Busbar','Bustie','Kapasitor','Kopel'];
   var cLain  = d.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;}).length;
 
+  // Breakdown Penghantar by kondisi
+  var dPeng = d.filter(function(r){return r.jenis==='Penghantar';});
+  var cPengTrip = dPeng.filter(function(r){return r.kondisi==='Trip';}).length;
+  var cPengRc   = dPeng.filter(function(r){return r.kondisi==='Reclose';}).length;
+  var cPengFt   = dPeng.filter(function(r){return r.kondisi==='Final Trip';}).length;
+
   // Compute YoY mode flag (for stat cards + charts below)
   var activeYears = ymYears.size>0 ? [...ymYears].sort() : [];
   var isYoY = activeYears.length > 1;
@@ -1062,11 +1068,10 @@ function renderKuantitas() {
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
     '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+ybMw+'</div>'+
     '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+ybNsf+'</div>'+
-    '<div class="card c-green"><div class="card-lbl">RECLOSE</div><div class="card-val">'+rc+'</div><div class="card-sub">Sukses otomatis</div>'+ybRc+'</div>'+
     '<div class="card c-purple"><div class="card-lbl">FINAL TRIP</div><div class="card-val">'+ft+'</div><div class="card-sub">Perlu investigasi</div>'+ybFt+'</div>'+
     '<div class="card c-teal"><div class="card-lbl">SF (BENAR)</div><div class="card-val">'+sf+'</div><div class="card-sub">'+(d.length?((sf/d.length)*100).toFixed(1):0)+'%</div>'+ybSf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+ybTrafo+'</div>'+
-    '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">'+(d.length?((cPeng/d.length)*100).toFixed(1):0)+'% dari total</div>'+ybPeng+'</div>'+
+    '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">Trip: '+cPengTrip+' &middot; Reclose: '+cPengRc+' &middot; Final Trip: '+cPengFt+'</div>'+ybPeng+'</div>'+
     '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+ybLain+'</div>';
   // YoY mode when multiple years selected
   var YRC = ['#22d3ee','#4ade80','#fb923c','#c084fc','#f87171','#38bdf8'];
