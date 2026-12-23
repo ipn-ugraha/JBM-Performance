@@ -947,7 +947,7 @@ var dataPoints = {
           var val = ds.data[i];
           if (typeof val !== 'number' || val === 0) return;
           var pct = ((val/total)*100).toFixed(0);
-          ctx.fillText(val+' ('+pct+'%)', point.x, point.y - 6);
+          ctx.fillText(val, point.x, point.y - 6);
         });
         ctx.restore();
       });
@@ -971,7 +971,7 @@ var dataPoints = {
         var pct = ((val/total)*100).toFixed(0);
         if (pct < 4) return; // skip too-small slices
         var pos = arc.tooltipPosition();
-        ctx.fillText(val+' ('+pct+'%)', pos.x, pos.y);
+        ctx.fillText(val, pos.x, pos.y);
       });
       ctx.restore();
     }
