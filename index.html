@@ -1098,25 +1098,44 @@ function renderKuantitas() {
   var activeYears = ymYears.size>0 ? [...ymYears].sort() : [];
   var isYoY = activeYears.length > 1;
 
-  // Breakdown per tahun saat mode YoY — gunakan local vars (bukan window global)
+  // Breakdown per tahun saat mode YoY — dengan % kenaikan/penurunan
   var ybTot = '', ybMw = '', ybNsf = '', ybRc = '', ybFt = '', ybSf = '', ybTrafo = '', ybPeng = '', ybLain = '';
   if (isYoY) {
     var ySrt = [...ymYears].sort();
-    function byYr(fn){
-      return '<div class="card-yb">('+ySrt.map(function(yr){
+    // higherIsBetter: true untuk SF (BENAR) — naik = baik (hijau); false untuk lainnya — naik = buruk (merah)
+    function byYr(fn, higherIsBetter){
+      var vals = ySrt.map(function(yr){
         var dy = d.filter(function(r){return String(r.tgl||'').slice(0,4)===yr;});
-        return yr+': <b>'+fn(dy)+'</b>';
-      }).join(' · ')+')</div>';
+        return {yr: yr, v: fn(dy)};
+      });
+      // Compute % change from first → last
+      var pctHtml = '';
+      if (vals.length >= 2) {
+        var first = vals[0].v, last = vals[vals.length-1].v;
+        if (first > 0) {
+          var pct = ((last - first) / first) * 100;
+          var sign = pct >= 0 ? '▲' : '▼'; // ▲ ▼
+          var abs  = Math.abs(pct).toFixed(0);
+          var isGood = higherIsBetter ? (pct >= 0) : (pct <= 0);
+          var color = isGood ? '#4ade80' : '#f87171';
+          pctHtml = ' <span style="color:'+color+';font-weight:700">'+sign+abs+'%</span>';
+        } else if (last > 0) {
+          pctHtml = ' <span style="color:#f87171;font-weight:700">▲ baru</span>';
+        }
+      }
+      return '<div class="card-yb">('+vals.map(function(o){
+        return o.yr+': <b>'+o.v+'</b>';
+      }).join(' · ')+pctHtml+')</div>';
     }
-    ybTot = byYr(function(x){return x.length;});
-    ybMw  = byYr(function(x){return Math.round(x.reduce(function(a,r){return a+(parseFloat(r.mw)||0);},0));});
-    ybNsf = byYr(function(x){return x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;});
-    ybRc  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Reclose';}).length;});
-    ybFt  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Final Trip';}).length;});
-    ybSf  = byYr(function(x){return x.length - x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;});
-    ybTrafo = byYr(function(x){return x.filter(function(r){return r.jenis==='Trafo';}).length;});
-    ybPeng  = byYr(function(x){return x.filter(function(r){return r.jenis==='Penghantar';}).length;});
-    ybLain  = byYr(function(x){return x.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;}).length;});
+    ybTot = byYr(function(x){return x.length;}, false);
+    ybMw  = byYr(function(x){return Math.round(x.reduce(function(a,r){return a+(parseFloat(r.mw)||0);},0));}, false);
+    ybNsf = byYr(function(x){return x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;}, false);
+    ybRc  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Reclose';}).length;}, true);
+    ybFt  = byYr(function(x){return x.filter(function(r){return r.kondisi==='Final Trip';}).length;}, false);
+    ybSf  = byYr(function(x){return x.length - x.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;}, true);
+    ybTrafo = byYr(function(x){return x.filter(function(r){return r.jenis==='Trafo';}).length;}, false);
+    ybPeng  = byYr(function(x){return x.filter(function(r){return r.jenis==='Penghantar';}).length;}, false);
+    ybLain  = byYr(function(x){return x.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;}).length;}, false);
   }
   document.getElementById('stat-cards').innerHTML =
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
