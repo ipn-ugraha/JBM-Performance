@@ -2976,10 +2976,24 @@ function renderKalender() {
       var isWeekend = dow >= 5;
 
       var bg, color, fw = '400';
+      var hasU = false, hasD = false;
       if (cnt > 0) {
+        var evts = gangDates[ds] || [];
+        hasU = evts.some(function(e){return e.ud==='Utama';});
+        hasD = evts.some(function(e){return e.ud==='Dampak';});
         var intensity = Math.min(cnt, 5);
-        bg = 'rgba(248,113,113,'+(0.15 + intensity*0.1)+')';
-        color = '#f87171'; fw = '600';
+        var alpha = 0.15 + intensity*0.1;
+        if (hasU && hasD) {
+          // Split diagonal: Utama (merah) atas-kiri, Dampak (oranye) bawah-kanan
+          bg = 'linear-gradient(135deg, rgba(248,113,113,'+alpha+') 50%, rgba(251,146,60,'+alpha+') 50%)';
+        } else if (hasD) {
+          // Dampak saja: oranye
+          bg = 'rgba(251,146,60,'+alpha+')';
+        } else {
+          // Utama saja (atau tidak ada U/D jelas): merah
+          bg = 'rgba(248,113,113,'+alpha+')';
+        }
+        color = hasU ? '#f87171' : (hasD ? '#fb923c' : '#f87171'); fw = '600';
       } else if (isToday) {
         bg = 'rgba(34,211,238,0.2)'; color = '#22d3ee'; fw = '700';
       } else if (isWeekend) {
@@ -2988,12 +3002,23 @@ function renderKalender() {
         bg = 'rgba(74,222,128,0.12)'; color = 'var(--text2)';
       }
 
+      // Garis bawah: kalau campuran → 2 garis kecil (merah+oranye), kalau tunggal → 1 garis warna sesuai
+      var barHtml = '';
+      if (cnt > 0) {
+        var barW = Math.min(cnt,3)*2+2;
+        if (hasU && hasD) {
+          barHtml = '<div style="position:absolute;bottom:1px;left:50%;transform:translateX(-50%);display:flex;gap:1px"><div style="width:'+barW+'px;height:2px;border-radius:1px;background:#f87171"></div><div style="width:'+barW+'px;height:2px;border-radius:1px;background:#fb923c"></div></div>';
+        } else {
+          var barCol = hasD ? '#fb923c' : '#f87171';
+          barHtml = '<div style="position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:'+barW+'px;height:2px;border-radius:1px;background:'+barCol+'"></div>';
+        }
+      }
+
       gridHtml += '<div '+
         (cnt>0 ? 'onmouseenter="showKalTip(this,\''+ds+'\',_kalEvents[\''+ds+'\'])" onmouseleave="hideKalTip()" ' : '')+
         'style="text-align:center;font-size:10px;padding:3px 1px;border-radius:4px;'+
         'background:'+bg+';color:'+color+';font-weight:'+fw+';cursor:'+(cnt>0?'pointer':'default')+';position:relative">'+
-        day+
-        (cnt > 0 ? '<div style="position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:'+(Math.min(cnt,3)*2+2)+'px;height:2px;border-radius:1px;background:#f87171"></div>' : '')+
+        day+barHtml+
       '</div>';
     }
 
@@ -3002,7 +3027,11 @@ function renderKalender() {
         '<span style="font-size:9px;color:var(--text3);display:flex;align-items:center;gap:3px">'+
           '<span style="width:8px;height:8px;border-radius:2px;background:rgba(74,222,128,0.2);display:inline-block"></span>Bersih</span>'+
         '<span style="font-size:9px;color:var(--text3);display:flex;align-items:center;gap:3px">'+
-          '<span style="width:8px;height:8px;border-radius:2px;background:rgba(248,113,113,0.3);display:inline-block"></span>Gangguan</span>'+
+          '<span style="width:8px;height:8px;border-radius:2px;background:rgba(248,113,113,0.35);display:inline-block"></span>Utama</span>'+
+        '<span style="font-size:9px;color:var(--text3);display:flex;align-items:center;gap:3px">'+
+          '<span style="width:8px;height:8px;border-radius:2px;background:rgba(251,146,60,0.35);display:inline-block"></span>Dampak</span>'+
+        '<span style="font-size:9px;color:var(--text3);display:flex;align-items:center;gap:3px">'+
+          '<span style="width:8px;height:8px;border-radius:2px;background:linear-gradient(135deg,rgba(248,113,113,0.5) 50%,rgba(251,146,60,0.5) 50%);display:inline-block"></span>Keduanya</span>'+
       '</div>'+
     '</div>';
   });
