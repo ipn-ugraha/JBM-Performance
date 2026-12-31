@@ -68,6 +68,8 @@ select:focus{border-color:var(--blue)}
 .main{padding:16px 20px;max-width:1440px;margin:0 auto;background:transparent}
 .section{display:none;background:transparent;width:100%}.section.active{display:block;background:transparent;width:100%;min-height:200px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.cards-row1{grid-template-columns:repeat(5,1fr)}
+.cards-row2{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .card{background:linear-gradient(160deg,#0f2538 0%,#0c1e2e 50%,#060f18 100%);border:1px solid rgba(34,211,238,0.12);border-radius:var(--r2);padding:14px;position:relative;overflow:hidden}
 .card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
 .card.c-blue::after{background:var(--blue)}.card.c-green::after{background:var(--green)}
@@ -374,7 +376,8 @@ thead th[onclick]:hover{color:var(--blue);background:rgba(34,211,238,.07)}
 <div id="month-btns" style="display:flex;gap:4px;flex-wrap:wrap"></div>
 </div>
 <div id="tab-kuantitas" class="section active"><div class="main">
-<div class="cards" id="stat-cards"></div>
+<div class="cards cards-row1" id="stat-cards-1"></div>
+<div class="cards cards-row2" id="stat-cards-2"></div>
 <div class="grid3">
 <div class="panel"><div class="panel-title">Jumlah Gangguan</div><div class="chart-wrap" style="height:200px"><canvas id="ch-jenis"></canvas></div></div>
 <div class="panel"><div class="panel-title">Penyebab</div><div class="chart-wrap" style="height:200px"><canvas id="ch-sebab"></canvas></div></div>
@@ -1242,13 +1245,17 @@ function renderKuantitas() {
       window._pbYb[p] = byYr(function(x){return x.filter(function(r){return String(r.sebab||'').trim()===p;}).length;}, false);
     });
   }
-  document.getElementById('stat-cards').innerHTML =
+  // Row 1: TOTAL, BEBAN PADAM, TRAFO, PENGHANTAR, LAINNYA
+  document.getElementById('stat-cards-1').innerHTML =
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
     '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+jnMw+ybMw+'</div>'+
-    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+sbTrafo+ybTrafo+'</div>'+
     '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">Trip: '+cPengTrip+' &middot; Reclose: '+cPengRc+' &middot; Final Trip: '+cPengFt+'</div>'+sbPeng+ybPeng+'</div>'+
-    '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+sbLain+ybLain+'</div>'+
+    '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+sbLain+ybLain+'</div>';
+
+  // Row 2: NSF + penyebab cards
+  document.getElementById('stat-cards-2').innerHTML =
+    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
     pbList.map(function(p, pi){
       var col = PB_COLS[pi % PB_COLS.length];
       var cnt = pbMap[p];
