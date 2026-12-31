@@ -1103,7 +1103,7 @@ function renderKuantitas() {
   var activeYears = ymYears.size>0 ? [...ymYears].sort() : [];
   var isYoY = activeYears.length > 1;
 
-  // Breakdown per tahun saat mode YoY — dengan % kenaikan/penurunan
+  // v20261231-1147 — Breakdown per tahun saat mode YoY — dengan % kenaikan/penurunan
   var ybTot = '', ybMw = '', ybNsf = '', ybRc = '', ybFt = '', ybSf = '', ybTrafo = '', ybPeng = '', ybLain = '';
   if (isYoY) {
     var ySrt = [...ymYears].sort();
