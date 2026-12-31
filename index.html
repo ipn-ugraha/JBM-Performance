@@ -68,7 +68,7 @@ select:focus{border-color:var(--blue)}
 .main{padding:16px 20px;max-width:1440px;margin:0 auto;background:transparent}
 .section{display:none;background:transparent;width:100%}.section.active{display:block;background:transparent;width:100%;min-height:200px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.cards-row1{grid-template-columns:repeat(6,1fr)}
+.cards-row1{grid-template-columns:repeat(7,1fr)}
 .cards-row1 .card{min-height:180px;display:flex;flex-direction:column}
 .cards-row2{grid-template-columns:repeat(8,1fr)}
 .cards-row2 .card{min-height:95px}
@@ -1085,6 +1085,29 @@ function renderKuantitas() {
   renderLLKuantitas();
   var nsf = d.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;}).length;
   var mw  = d.reduce(function(a,r){return a+(parseFloat(r.mw)||0);}, 0);
+
+  // Durasi padam: jg → jn (Jam Normal - Jam Gangguan), handle cross-midnight
+  function durationMinutes(r){
+    var jg = String(r.jg||'').trim(), jn = String(r.jn||'').trim();
+    if (!jg || !jn) return 0;
+    function toMin(s){
+      var m = s.match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return parseInt(m[1])*60 + parseInt(m[2]);
+    }
+    var g = toMin(jg), n = toMin(jn);
+    if (g === null || n === null) return 0;
+    var diff = n - g;
+    if (diff < 0) diff += 24*60; // cross midnight
+    return diff;
+  }
+  var durMinTotal = d.reduce(function(a,r){return a + durationMinutes(r);}, 0);
+  function fmtDur(min){
+    min = Math.round(min);
+    var h = Math.floor(min/60);
+    var m = min % 60;
+    return h + 'h ' + (m<10?'0':'') + m + 'm';
+  }
   var u   = d.filter(function(r){return r.ud==='Utama';}).length;
   var dp  = d.filter(function(r){return r.ud==='Dampak';}).length;
   var rc  = d.filter(function(r){return r.kondisi==='Reclose';}).length;
@@ -1211,9 +1234,10 @@ function renderKuantitas() {
   var jnMw  = jenisBreakdownHtml(d, function(r){return parseFloat(r.mw)||0;}, function(v){return Math.round(v);});
   var dNsf  = d.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;});
   var jnNsf = jenisBreakdownHtml(dNsf, function(r){return 1;}, function(v){return v;});
+  var jnDur = jenisBreakdownHtml(d, function(r){return durationMinutes(r);}, function(v){return fmtDur(v);});
 
   // v20261231-1147 — Breakdown per tahun saat mode YoY — dengan % kenaikan/penurunan
-  var ybTot = '', ybMw = '', ybNsf = '', ybRc = '', ybFt = '', ybSf = '', ybTrafo = '', ybPeng = '', ybLain = '';
+  var ybTot = '', ybMw = '', ybNsf = '', ybRc = '', ybFt = '', ybSf = '', ybTrafo = '', ybPeng = '', ybLain = '', ybDur = '';
   if (isYoY) {
     var ySrt = [...ymYears].sort();
     // higherIsBetter: true untuk SF (BENAR) — naik = baik (hijau); false untuk lainnya — naik = buruk (merah)
@@ -1250,16 +1274,41 @@ function renderKuantitas() {
     ybTrafo = byYr(function(x){return x.filter(function(r){return r.jenis==='Trafo';}).length;}, false);
     ybPeng  = byYr(function(x){return x.filter(function(r){return r.jenis==='Penghantar';}).length;}, false);
     ybLain  = byYr(function(x){return x.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;}).length;}, false);
+    // Durasi padam YoY (nilai dalam menit, tampilkan formatted)
+    (function(){
+      var ySrt2 = [...ymYears].sort();
+      var vals = ySrt2.map(function(yr){
+        var dy = d.filter(function(r){return String(r.tgl||'').slice(0,4)===yr;});
+        return {yr: yr, v: dy.reduce(function(a,r){return a+durationMinutes(r);}, 0)};
+      });
+      var pctHtml = '';
+      if (vals.length >= 2) {
+        var first = vals[0].v, last = vals[vals.length-1].v;
+        if (first > 0) {
+          var pct = ((last - first) / first) * 100;
+          var sign = pct >= 0 ? '▲' : '▼';
+          var abs = Math.abs(pct).toFixed(0);
+          var color = pct <= 0 ? '#4ade80' : '#f87171';
+          pctHtml = ' <span style="color:'+color+';font-weight:700">'+sign+abs+'%</span>';
+        } else if (last > 0) {
+          pctHtml = ' <span style="color:#f87171;font-weight:700">▲ baru</span>';
+        }
+      }
+      ybDur = '<div class="card-yb">('+vals.map(function(o){return o.yr+': <b>'+fmtDur(o.v)+'</b>';}).join(' · ')+pctHtml+')</div>';
+    })();
     // Breakdown per penyebab untuk tiap kategori
     window._pbYb = {};
     pbList.forEach(function(p){
       window._pbYb[p] = byYr(function(x){return x.filter(function(r){return String(r.sebab||'').trim()===p;}).length;}, false);
     });
   }
-  // Row 1: TOTAL, BEBAN PADAM, NSF, TRAFO, PENGHANTAR, LAINNYA
+  // Row 1: TOTAL, BEBAN PADAM, DURASI PADAM, NSF, TRAFO, PENGHANTAR, LAINNYA
+  var avgDurPerGg = d.length > 0 ? durMinTotal / d.length : 0;
+  var avgDurH = (avgDurPerGg/60).toFixed(1);
   document.getElementById('stat-cards-1').innerHTML =
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
     '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+jnMw+ybMw+'</div>'+
+    '<div class="card" style="border-top:2px solid #fbbf24"><div class="card-lbl">DURASI PADAM</div><div class="card-val" style="color:#fbbf24;font-size:20px">'+fmtDur(durMinTotal)+'</div><div class="card-sub">rata-rata '+avgDurH+' jam/gangguan</div>'+jnDur+ybDur+'</div>'+
     '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+sbTrafo+ybTrafo+'</div>'+
     '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">Trip: '+cPengTrip+' &middot; Reclose: '+cPengRc+' &middot; Final Trip: '+cPengFt+'</div>'+sbPeng+ybPeng+'</div>'+
