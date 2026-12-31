@@ -70,8 +70,10 @@ select:focus{border-color:var(--blue)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
 .cards-row1{grid-template-columns:repeat(6,1fr)}
 .cards-row1 .card{min-height:180px;display:flex;flex-direction:column}
-.cards-row2{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cards-row2{grid-template-columns:repeat(8,1fr)}
 .cards-row2 .card{min-height:95px}
+@media(max-width:1400px){.cards-row2{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:700px){.cards-row2{grid-template-columns:repeat(2,1fr)}}
 .section-hdr{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text3);margin:2px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.05);text-transform:uppercase}
 .card{background:linear-gradient(160deg,#0f2538 0%,#0c1e2e 50%,#060f18 100%);border:1px solid rgba(34,211,238,0.12);border-radius:var(--r2);padding:14px;position:relative;overflow:hidden}
 .card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
@@ -1254,17 +1256,17 @@ function renderKuantitas() {
       window._pbYb[p] = byYr(function(x){return x.filter(function(r){return String(r.sebab||'').trim()===p;}).length;}, false);
     });
   }
-  // Row 1: TOTAL, BEBAN PADAM, TRAFO, PENGHANTAR, LAINNYA
+  // Row 1: TOTAL, BEBAN PADAM, NSF, TRAFO, PENGHANTAR, LAINNYA
   document.getElementById('stat-cards-1').innerHTML =
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
     '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+jnMw+ybMw+'</div>'+
+    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+sbTrafo+ybTrafo+'</div>'+
     '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">Trip: '+cPengTrip+' &middot; Reclose: '+cPengRc+' &middot; Final Trip: '+cPengFt+'</div>'+sbPeng+ybPeng+'</div>'+
     '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+sbLain+ybLain+'</div>';
 
-  // Row 2: NSF + penyebab cards
+  // Row 2: penyebab cards (8 cards)
   document.getElementById('stat-cards-2').innerHTML =
-    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
     pbList.map(function(p, pi){
       var col = PB_COLS[pi % PB_COLS.length];
       var cnt = pbMap[p];
