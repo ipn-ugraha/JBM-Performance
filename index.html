@@ -68,8 +68,11 @@ select:focus{border-color:var(--blue)}
 .main{padding:16px 20px;max-width:1440px;margin:0 auto;background:transparent}
 .section{display:none;background:transparent;width:100%}.section.active{display:block;background:transparent;width:100%;min-height:200px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.cards-row1{grid-template-columns:repeat(5,1fr)}
+.cards-row1{grid-template-columns:repeat(6,1fr)}
+.cards-row1 .card{min-height:180px;display:flex;flex-direction:column}
 .cards-row2{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cards-row2 .card{min-height:95px}
+.section-hdr{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text3);margin:2px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.05);text-transform:uppercase}
 .card{background:linear-gradient(160deg,#0f2538 0%,#0c1e2e 50%,#060f18 100%);border:1px solid rgba(34,211,238,0.12);border-radius:var(--r2);padding:14px;position:relative;overflow:hidden}
 .card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
 .card.c-blue::after{background:var(--blue)}.card.c-green::after{background:var(--green)}
@@ -376,8 +379,11 @@ thead th[onclick]:hover{color:var(--blue);background:rgba(34,211,238,.07)}
 <div id="month-btns" style="display:flex;gap:4px;flex-wrap:wrap"></div>
 </div>
 <div id="tab-kuantitas" class="section active"><div class="main">
+<div class="section-hdr">📊 RINGKASAN METRIK</div>
 <div class="cards cards-row1" id="stat-cards-1"></div>
+<div class="section-hdr" style="margin-top:4px">🏷️ RINCIAN PENYEBAB</div>
 <div class="cards cards-row2" id="stat-cards-2"></div>
+<div class="section-hdr" style="margin-top:4px">📈 VISUALISASI</div>
 <div class="grid3">
 <div class="panel"><div class="panel-title">Jumlah Gangguan</div><div class="chart-wrap" style="height:200px"><canvas id="ch-jenis"></canvas></div></div>
 <div class="panel"><div class="panel-title">Penyebab</div><div class="chart-wrap" style="height:200px"><canvas id="ch-sebab"></canvas></div></div>
@@ -637,17 +643,20 @@ function loadData() {
     buildUptFilter();
     buildSebabFilter();
     buildMonthBtns();
-    // Default: filter tahun 2026, tab kinerja
+    // Default: filter tahun 2025 + 2026 (multi-year), tab kuantitas
     ymYears.clear();
+    ymYears.add('2025');
     ymYears.add('2026');
+    var cb2025 = document.querySelector('.yrc[value="2025"]');
+    if (cb2025) cb2025.checked = true;
     var cb2026 = document.querySelector('.yrc[value="2026"]');
     if (cb2026) cb2026.checked = true;
     var allCb = document.getElementById('yrc-all');
     if (allCb) allCb.checked = false;
     updateYrLbl();
     applyFilter();
-    // Switch ke tab kinerja setelah render
-    setTimeout(function(){ switchTab('kinerja'); }, 50);
+    // Switch ke tab kuantitas setelah render
+    setTimeout(function(){ switchTab('kuantitas'); }, 50);
     document.getElementById('hdr-upd').textContent = 'Per ' + new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
     showLoading(false);
   });
