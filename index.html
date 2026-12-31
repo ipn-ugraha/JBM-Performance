@@ -1152,6 +1152,52 @@ function renderKuantitas() {
   var sbPeng  = sebabBreakdownHtml(dPeng);
   var sbLain  = sebabBreakdownHtml(dLain);
 
+  // Helper: breakdown per jenis gangguan dengan custom value & label function
+  function jenisBreakdownHtml(arr, valueFn, labelFn){
+    var m = {};
+    arr.forEach(function(r){
+      var j = String(r.jenis||'').trim();
+      if (!j) return;
+      m[j] = (m[j]||0) + valueFn(r);
+    });
+    var keys = Object.keys(m).filter(function(k){return m[k] > 0;}).sort(function(a,b){return m[b]-m[a];});
+    if (keys.length === 0) return '';
+    if (!isYoY) {
+      return '<div class="card-yb" style="color:var(--text3)">'+keys.map(function(k){return k+': <b>'+labelFn(m[k])+'</b>';}).join(' · ')+'</div>';
+    }
+    // YoY: mini table
+    var years = activeYears;
+    var rows = keys.map(function(k){
+      var perYr = years.map(function(yr){
+        return arr.filter(function(r){return String(r.tgl||'').slice(0,4)===yr && String(r.jenis||'').trim()===k;})
+          .reduce(function(a,r){return a + valueFn(r);}, 0);
+      });
+      var first = perYr[0], last = perYr[perYr.length-1];
+      var deltaHtml = '';
+      if (first > 0) {
+        var pct = ((last - first) / first) * 100;
+        var sign = pct >= 0 ? '▲' : '▼';
+        var abs = Math.abs(pct).toFixed(0);
+        var color = pct <= 0 ? '#4ade80' : '#f87171';
+        deltaHtml = '<span style="color:'+color+';font-weight:700">'+sign+abs+'%</span>';
+      } else if (last > 0) {
+        deltaHtml = '<span style="color:#f87171;font-weight:700">▲ baru</span>';
+      } else {
+        deltaHtml = '<span style="color:var(--text3)">–</span>';
+      }
+      return '<tr><td style="padding:1px 4px;color:var(--text2)">'+k+'</td>'+
+        perYr.map(function(v){return '<td style="padding:1px 4px;text-align:right;color:var(--text)">'+labelFn(v)+'</td>';}).join('')+
+        '<td style="padding:1px 4px;text-align:right">'+deltaHtml+'</td></tr>';
+    }).join('');
+    var headCells = '<th style="padding:1px 4px;text-align:left;color:var(--text3);font-weight:600">Jenis</th>'+
+      years.map(function(yr){return '<th style="padding:1px 4px;text-align:right;color:var(--text3);font-weight:600">'+yr+'</th>';}).join('')+
+      '<th style="padding:1px 4px;text-align:right;color:var(--text3);font-weight:600">Δ</th>';
+    return '<table style="width:100%;border-collapse:collapse;font-size:9px;margin-top:4px"><thead><tr>'+headCells+'</tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+  var jnMw  = jenisBreakdownHtml(d, function(r){return parseFloat(r.mw)||0;}, function(v){return Math.round(v);});
+  var dNsf  = d.filter(function(r){return (r.prot||'').toLowerCase().indexOf('salah')>=0;});
+  var jnNsf = jenisBreakdownHtml(dNsf, function(r){return 1;}, function(v){return v;});
+
   // v20261231-1147 — Breakdown per tahun saat mode YoY — dengan % kenaikan/penurunan
   var ybTot = '', ybMw = '', ybNsf = '', ybRc = '', ybFt = '', ybSf = '', ybTrafo = '', ybPeng = '', ybLain = '';
   if (isYoY) {
@@ -1198,8 +1244,8 @@ function renderKuantitas() {
   }
   document.getElementById('stat-cards').innerHTML =
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
-    '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+ybMw+'</div>'+
-    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+ybNsf+'</div>'+
+    '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+jnMw+ybMw+'</div>'+
+    '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
     '<div class="card c-purple"><div class="card-lbl">FINAL TRIP</div><div class="card-val">'+ft+'</div><div class="card-sub">Perlu investigasi</div>'+ybFt+'</div>'+
     '<div class="card c-teal"><div class="card-lbl">SF (BENAR)</div><div class="card-val">'+sf+'</div><div class="card-sub">'+(d.length?((sf/d.length)*100).toFixed(1):0)+'%</div>'+ybSf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+sbTrafo+ybTrafo+'</div>'+
