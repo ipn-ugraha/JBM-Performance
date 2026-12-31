@@ -1093,6 +1093,10 @@ function renderKuantitas() {
   var pbList = Object.keys(pbMap).sort(function(a,b){return pbMap[b]-pbMap[a];});
   var PB_COLS = ['#22d3ee','#4ade80','#fb923c','#c084fc','#f87171','#38bdf8','#fbbf24','#a78bfa','#f472b6','#2dd4bf'];
 
+  // Compute YoY mode flag (for stat cards + charts below)
+  var activeYears = ymYears.size>0 ? [...ymYears].sort() : [];
+  var isYoY = activeYears.length > 1;
+
   // Breakdown Penghantar by kondisi
   var dPeng = d.filter(function(r){return r.jenis==='Penghantar';});
   var cPengTrip = dPeng.filter(function(r){return r.kondisi==='Trip';}).length;
@@ -1147,10 +1151,6 @@ function renderKuantitas() {
   var sbTrafo = sebabBreakdownHtml(dTrafo);
   var sbPeng  = sebabBreakdownHtml(dPeng);
   var sbLain  = sebabBreakdownHtml(dLain);
-
-  // Compute YoY mode flag (for stat cards + charts below)
-  var activeYears = ymYears.size>0 ? [...ymYears].sort() : [];
-  var isYoY = activeYears.length > 1;
 
   // v20261231-1147 — Breakdown per tahun saat mode YoY — dengan % kenaikan/penurunan
   var ybTot = '', ybMw = '', ybNsf = '', ybRc = '', ybFt = '', ybSf = '', ybTrafo = '', ybPeng = '', ybLain = '';
