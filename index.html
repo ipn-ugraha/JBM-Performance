@@ -1083,6 +1083,16 @@ function renderKuantitas() {
   var LAIN_JENIS = ['Diameter','Busbar','Bustie','Kapasitor','Kopel'];
   var cLain  = d.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;}).length;
 
+  // Count per penyebab (dinamis dari data) — sort by count desc
+  var pbMap = {};
+  d.forEach(function(r){
+    var p = String(r.sebab||'').trim();
+    if (!p) return;
+    pbMap[p] = (pbMap[p]||0) + 1;
+  });
+  var pbList = Object.keys(pbMap).sort(function(a,b){return pbMap[b]-pbMap[a];});
+  var PB_COLS = ['#22d3ee','#4ade80','#fb923c','#c084fc','#f87171','#38bdf8','#fbbf24','#a78bfa','#f472b6','#2dd4bf'];
+
   // Breakdown Penghantar by kondisi
   var dPeng = d.filter(function(r){return r.jenis==='Penghantar';});
   var cPengTrip = dPeng.filter(function(r){return r.kondisi==='Trip';}).length;
@@ -1131,6 +1141,11 @@ function renderKuantitas() {
     ybTrafo = byYr(function(x){return x.filter(function(r){return r.jenis==='Trafo';}).length;}, false);
     ybPeng  = byYr(function(x){return x.filter(function(r){return r.jenis==='Penghantar';}).length;}, false);
     ybLain  = byYr(function(x){return x.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;}).length;}, false);
+    // Breakdown per penyebab untuk tiap kategori
+    window._pbYb = {};
+    pbList.forEach(function(p){
+      window._pbYb[p] = byYr(function(x){return x.filter(function(r){return String(r.sebab||'').trim()===p;}).length;}, false);
+    });
   }
   document.getElementById('stat-cards').innerHTML =
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
@@ -1140,7 +1155,14 @@ function renderKuantitas() {
     '<div class="card c-teal"><div class="card-lbl">SF (BENAR)</div><div class="card-val">'+sf+'</div><div class="card-sub">'+(d.length?((sf/d.length)*100).toFixed(1):0)+'%</div>'+ybSf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+ybTrafo+'</div>'+
     '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">Trip: '+cPengTrip+' &middot; Reclose: '+cPengRc+' &middot; Final Trip: '+cPengFt+'</div>'+ybPeng+'</div>'+
-    '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+ybLain+'</div>';
+    '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+ybLain+'</div>'+
+    pbList.map(function(p, pi){
+      var col = PB_COLS[pi % PB_COLS.length];
+      var cnt = pbMap[p];
+      var pct = d.length ? ((cnt/d.length)*100).toFixed(1) : 0;
+      var ybP = (isYoY && window._pbYb && window._pbYb[p]) ? window._pbYb[p] : '';
+      return '<div class="card" style="border-top:2px solid '+col+'"><div class="card-lbl">'+p.toUpperCase()+'</div><div class="card-val" style="color:'+col+'">'+cnt+'</div><div class="card-sub">'+pct+'% dari total</div>'+ybP+'</div>';
+    }).join('');
   // YoY mode when multiple years selected
   var YRC = ['#22d3ee','#4ade80','#fb923c','#c084fc','#f87171','#38bdf8'];
 
