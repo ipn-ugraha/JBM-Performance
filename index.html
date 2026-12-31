@@ -1100,6 +1100,7 @@ function renderKuantitas() {
   var cPengFt   = dPeng.filter(function(r){return r.kondisi==='Final Trip';}).length;
 
   // Helper: build sebab breakdown HTML (all penyebab > 0, sorted desc)
+  // Saat YoY (2+ tahun): mini table per tahun + Δ, saat 1 tahun: inline text
   function sebabBreakdownHtml(arr){
     var m = {};
     arr.forEach(function(r){
@@ -1109,7 +1110,37 @@ function renderKuantitas() {
     });
     var keys = Object.keys(m).sort(function(a,b){return m[b]-m[a];});
     if (keys.length === 0) return '';
-    return '<div class="card-yb" style="color:var(--text3)">'+keys.map(function(k){return k+': <b>'+m[k]+'</b>';}).join(' · ')+'</div>';
+    if (!isYoY) {
+      return '<div class="card-yb" style="color:var(--text3)">'+keys.map(function(k){return k+': <b>'+m[k]+'</b>';}).join(' · ')+'</div>';
+    }
+    // YoY: mini table
+    var years = activeYears;
+    var rows = keys.map(function(k){
+      var perYr = years.map(function(yr){
+        return arr.filter(function(r){return String(r.tgl||'').slice(0,4)===yr && String(r.sebab||'').trim()===k;}).length;
+      });
+      // Delta: tahun terakhir vs tahun pertama
+      var first = perYr[0], last = perYr[perYr.length-1];
+      var deltaHtml = '';
+      if (first > 0) {
+        var pct = ((last - first) / first) * 100;
+        var sign = pct >= 0 ? '▲' : '▼';
+        var abs = Math.abs(pct).toFixed(0);
+        var color = pct <= 0 ? '#4ade80' : '#f87171';
+        deltaHtml = '<span style="color:'+color+';font-weight:700">'+sign+abs+'%</span>';
+      } else if (last > 0) {
+        deltaHtml = '<span style="color:#f87171;font-weight:700">▲ baru</span>';
+      } else {
+        deltaHtml = '<span style="color:var(--text3)">–</span>';
+      }
+      return '<tr><td style="padding:1px 4px;color:var(--text2)">'+k+'</td>'+
+        perYr.map(function(v){return '<td style="padding:1px 4px;text-align:right;color:var(--text)">'+v+'</td>';}).join('')+
+        '<td style="padding:1px 4px;text-align:right">'+deltaHtml+'</td></tr>';
+    }).join('');
+    var headCells = '<th style="padding:1px 4px;text-align:left;color:var(--text3);font-weight:600">Penyebab</th>'+
+      years.map(function(yr){return '<th style="padding:1px 4px;text-align:right;color:var(--text3);font-weight:600">'+yr+'</th>';}).join('')+
+      '<th style="padding:1px 4px;text-align:right;color:var(--text3);font-weight:600">Δ</th>';
+    return '<table style="width:100%;border-collapse:collapse;font-size:9px;margin-top:4px"><thead><tr>'+headCells+'</tr></thead><tbody>'+rows+'</tbody></table>';
   }
   var dTrafo = d.filter(function(r){return r.jenis==='Trafo';});
   var dLain  = d.filter(function(r){return LAIN_JENIS.indexOf(r.jenis)>=0;});
