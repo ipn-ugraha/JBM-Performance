@@ -1246,8 +1246,6 @@ function renderKuantitas() {
     '<div class="card c-blue"><div class="card-lbl">TOTAL</div><div class="card-val">'+d.length+'</div><div class="card-sub">Utama '+u+' &middot; Dampak '+dp+'</div>'+ybTot+'</div>'+
     '<div class="card c-amber"><div class="card-lbl">BEBAN PADAM</div><div class="card-val">'+mw.toFixed(0)+'</div><div class="card-sub">MW kumulatif</div>'+jnMw+ybMw+'</div>'+
     '<div class="card c-red"><div class="card-lbl">NSF</div><div class="card-val">'+nsf+'</div><div class="card-sub">'+(d.length?((nsf/d.length)*100).toFixed(1):0)+'% dari total</div>'+jnNsf+ybNsf+'</div>'+
-    '<div class="card c-purple"><div class="card-lbl">FINAL TRIP</div><div class="card-val">'+ft+'</div><div class="card-sub">Perlu investigasi</div>'+ybFt+'</div>'+
-    '<div class="card c-teal"><div class="card-lbl">SF (BENAR)</div><div class="card-val">'+sf+'</div><div class="card-sub">'+(d.length?((sf/d.length)*100).toFixed(1):0)+'%</div>'+ybSf+'</div>'+
     '<div class="card" style="border-top:2px solid #fb923c"><div class="card-lbl">TRAFO</div><div class="card-val" style="color:#fb923c">'+cTrafo+'</div><div class="card-sub">'+(d.length?((cTrafo/d.length)*100).toFixed(1):0)+'% dari total</div>'+sbTrafo+ybTrafo+'</div>'+
     '<div class="card" style="border-top:2px solid #4f8ef7"><div class="card-lbl">PENGHANTAR</div><div class="card-val" style="color:#4f8ef7">'+cPeng+'</div><div class="card-sub">Trip: '+cPengTrip+' &middot; Reclose: '+cPengRc+' &middot; Final Trip: '+cPengFt+'</div>'+sbPeng+ybPeng+'</div>'+
     '<div class="card" style="border-top:2px solid #9ba3bf"><div class="card-lbl">LAINNYA</div><div class="card-val" style="color:#9ba3bf">'+cLain+'</div><div class="card-sub">Diameter, Busbar, dll</div>'+sbLain+ybLain+'</div>'+
